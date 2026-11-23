@@ -1,49 +1,73 @@
-require("dotenv").config();
+require("dotenv").config({
+  path: require("path").resolve(__dirname, "../.env"),
+});
 
 const mongoose = require("mongoose");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 
 const connectDB = require("../config/db");
 const User = require("../models/user");
-const Student = require("../models/student");
+const Student = require("../models/Student");
 
 const createStudent = async () => {
   try {
-    // connect database
+    // STEP 1: Get student details from .env
+    const studentId = process.env.STUDENT_ID;
+    const studentEmail = process.env.STUDENT_EMAIL?.trim().toLowerCase();
+    const studentPassword = process.env.STUDENT_PASSWORD;
+
+    // STEP 2: Validate environment variables
+    if (!studentId || !studentEmail || !studentPassword) {
+      throw new Error("Please provide all student details in .env");
+    }
+
+    if (!mongoose.isValidObjectId(studentId)) {
+      throw new Error("Invalid STUDENT_ID format.");
+    }
+
+    if (studentPassword.length < 12) {
+      throw new Error("Student password must contain at least 12 characters.");
+    }
+
+    if (Buffer.byteLength(studentPassword, "utf8") > 72) {
+      throw new Error("Student password must not exceed 72 UTF-8 bytes.");
+    }
+
+    // STEP 3: Connect to MongoDB
     await connectDB();
 
-    // Find the particular existing student record
-    const studentRecord = await Student.findById(
-        '6a5739cede6041757650ebe9'
-    );
+    // STEP 4: Find existing student record
+    const studentRecord = await Student.findById(studentId);
 
     if (!studentRecord) {
-      console.log("Student record not found. Please check the ID.");
-      return;
+      throw new Error("Student record not found. Check STUDENT_ID.");
     }
 
-    // Check whether this login email already exists
-    const existingStudent = await User.findOne({
-      email: "rahul.tyagi@gmail.com",
+    // STEP 5: Check whether email or studentId already exists
+    const existingUser = await User.findOne({
+      $or: [{ email: studentEmail }, { studentId: studentRecord._id }],
     });
 
-    if (existingStudent) {
-      console.log("A user with this email already exists.");
+    if (existingUser) {
+      console.log("Login account already exists for this email or student.");
       return;
     }
 
-    // Create the student login account
-    const hashedPassword = await bcrypt.hash("rahul123", 10);
+    // STEP 6: Hash student password
+    const hashedPassword = await bcrypt.hash(studentPassword, 12);
 
+    // STEP 7: Create student login account
     const studentUser = await User.create({
       name: studentRecord.name,
-      email: "rahul.tyagi@gmail.com",
+      email: studentEmail,
       password: hashedPassword,
       role: "student",
       studentId: studentRecord._id,
     });
 
+    // STEP 8: Display success message
     console.log("Student login created successfully!");
+
     console.log({
       id: studentUser._id,
       name: studentUser.name,
@@ -52,10 +76,26 @@ const createStudent = async () => {
       studentId: studentUser.studentId,
     });
   } catch (error) {
-    console.error("Error creating student:", error.message);
+    if (error.code === 11000) {
+      console.error(
+        "An account with this email or student record already exists.",
+      );
+    } else {
+      console.error("Error creating student:", error.message);
+    }
+
+    process.exitCode = 1;
   } finally {
-    // Close the database connection
-    await mongoose.disconnect();
+    // Close MongoDB connection
+    if (mongoose.connection.readyState !== 0) {
+      try {
+        await mongoose.disconnect();
+        console.log("MongoDB connection closed.");
+      } catch (error) {
+        console.error("MongoDB disconnection failed:", error.message);
+        process.exitCode = 1;
+      }
+    }
   }
 };
 

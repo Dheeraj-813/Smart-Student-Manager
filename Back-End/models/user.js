@@ -13,11 +13,12 @@ const userSchema = new mongoose.Schema(
       unique: true,
       trim: true,
       lowercase: true,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please enter a valid email address"],
     },
     password: {
       type: String,
       required: true,
-      minlength: 6,
+      minlength: 12,
       select: false,
     },
     role: {
@@ -30,6 +31,11 @@ const userSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Student",
       default: null,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
   },
   { timestamps: true },

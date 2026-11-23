@@ -1,47 +1,88 @@
-require('dotenv').config();
+require("dotenv").config({
+  path: require("path").resolve(__dirname, "../.env"),
+});
 
-const mongoose = require('mongoose');
-const bcrypt = require('bcrypt');
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
 
-const connectDB = require('../config/db');
-const User = require('../models/user');
+const connectDB = require("../config/db");
+const User = require("../models/user");
 
 const createAdmin = async () => {
-    try{
+  try {
+    // STEP 1: Validate environment variables
+    const name = process.env.ADMIN_NAME?.trim();
+    const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const password = process.env.ADMIN_PASSWORD;
 
-        // connect database
-        await connectDB();
-
-        // check whether admin already exists
-        const existingUser = await User.findOne({
-            email: "admin@gmail.com"
-        });
-
-        if(existingUser){
-            console.log("Admin already exists");
-            process.exit();
-        }
-
-        // Encrypt password
-        const hashedPassword = await bcrypt.hash('admin123', 10);
-
-        // Create Admin
-        const admin = await User.create({
-            name: 'Admin',
-            email: "admin@gmail.com",
-            password: hashedPassword,
-            role: 'admin'
-        });
-
-        console.log("Admin created successfully..!");
-        console.log(admin);
-
-        process.exit();
+    if (!name || !email || !password) {
+      throw new Error(
+        "Please provide ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD in .env",
+      );
     }
-    catch(error){
-        console.error("Error creating admin:", error);
-        process.exit(1);
+
+    if (password.length < 12) {
+      throw new Error("Admin password must contain at least 12 characters.");
     }
-}
+
+    if (Buffer.byteLength(password, "utf8") > 72) {
+      throw new Error("Admin password must not exceed 72 UTF-8 bytes.");
+    }
+
+    // STEP 2: Connect to MongoDB
+    await connectDB();
+
+    // STEP 3: Check whether email already exists
+    const existingUser = await User.findOne({ email });
+
+    if (existingUser) {
+      if (existingUser.role === "admin") {
+        console.log("An admin with this email already exists.");
+        return;
+      }
+
+      throw new Error("This email already belongs to a non-admin account.");
+    }
+
+    // STEP 4: Hash password
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    // STEP 5: Create admin
+    const admin = await User.create({
+      name,
+      email,
+      password: hashedPassword,
+      role: "admin",
+    });
+
+    console.log("Admin created successfully!");
+
+    console.log({
+      id: admin._id,
+      name: admin.name,
+      email: admin.email,
+      role: admin.role,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      console.error("An account with this email already exists.");
+    } else {
+      console.error("Error creating admin:", error.message);
+    }
+
+    process.exitCode = 1;
+  } finally {
+    // Close MongoDB connection
+    if (mongoose.connection.readyState !== 0) {
+      try {
+        await mongoose.disconnect();
+        console.log("MongoDB connection closed.");
+      } catch (error) {
+        console.error("MongoDB disconnection failed:", error.message);
+        process.exitCode = 1;
+      }
+    }
+  }
+};
 
 createAdmin();

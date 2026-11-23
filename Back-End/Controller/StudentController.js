@@ -1,44 +1,117 @@
+const mongoose = require("mongoose");
 const studentService = require("../services/studentService");
 const User = require("../models/user");
 
-// ➕ Add Student
-const addStudent = async (req, res) => {
-  try {
-    const { name, age, course, marks } = req.body;
+// Common error handler
+const handleControllerError = (res, error, context) => {
+  console.error(`${context}:`, {
+    name: error.name,
+    message: error.message,
+  });
 
-    if (!name || !age || !course || marks === undefined) {
-      return res.status(400).json({
-        success: false,
-        message: "All fields are required.",
-      });
-    }
-
-    const student = await studentService.addStudent(req.body);
-    res.status(201).json({
-      success: true,
-      data: student,
-    });
-  } catch (error) {
-    res.status(500).json({
+  // Custom service validation errors
+  if (
+    Number.isInteger(error.statusCode) &&
+    error.statusCode >= 400 &&
+    error.statusCode < 500
+  ) {
+    return res.status(error.statusCode).json({
       success: false,
       message: error.message,
     });
   }
+
+  // Mongoose schema validation errors
+  if (error.name === "ValidationError") {
+    return res.status(400).json({
+      success: false,
+      message: "Student validation failed.",
+    });
+  }
+
+  // Invalid MongoDB ObjectId casting
+  if (error.name === "CastError") {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid ID or data format.",
+    });
+  }
+
+  // MongoDB duplicate key error
+  if (error.code === 11000) {
+    return res.status(409).json({
+      success: false,
+      message: "A record with this information already exists.",
+    });
+  }
+
+  return res.status(500).json({
+    success: false,
+    message: "Internal server error.",
+  });
 };
 
-// update student
-const updateStudent = async (req, res) => {
+// Add Student
+const addStudent = async (req, res) => {
   try {
-    const { id } = req.params;
+    const body = req.body || {};
+    const { name, age, course, subjects } = body;
 
-    if (Object.keys(req.body).length === 0) {
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      typeof age !== "number" ||
+      !Number.isInteger(age) ||
+      age < 18 ||
+      age > 35 ||
+      typeof course !== "string" ||
+      !course.trim() ||
+      !Array.isArray(subjects) ||
+      subjects.length !== 5
+    ) {
       return res.status(400).json({
         success: false,
-        message: "No data provided for update.",
+        message:
+          "Valid name, age (18–35), course, and exactly five subjects are required.",
       });
     }
 
-    const updatedStudent = await studentService.updateStudent(id, req.body);
+    const student = await studentService.addStudent(body);
+
+    return res.status(201).json({
+      success: true,
+      data: student,
+    });
+  } catch (error) {
+    return handleControllerError(res, error, "Add student error");
+  }
+};
+
+// Update Student
+const updateStudent = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const body = req.body || {};
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid student ID.",
+      });
+    }
+
+    if (
+      typeof body !== "object" ||
+      Array.isArray(body) ||
+      Object.keys(body).length === 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "No valid data provided for update.",
+      });
+    }
+
+    const updatedStudent = await studentService.updateStudent(id, body);
 
     if (!updatedStudent) {
       return res.status(404).json({
@@ -46,81 +119,91 @@ const updateStudent = async (req, res) => {
         message: "Student not found.",
       });
     }
-    res.status(200).json({
+
+    return res.status(200).json({
       success: true,
       data: updatedStudent,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return handleControllerError(res, error, "Update student error");
   }
 };
 
-// delete student
+// Delete Student
 const deleteStudent = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid student ID.",
+      });
+    }
+
     const deletedStudent = await studentService.deleteStudent(id);
+
     if (!deletedStudent) {
       return res.status(404).json({
         success: false,
         message: "Student not found.",
       });
     }
-    res.status(200).json({
+
+    return res.status(200).json({
       success: true,
       message: "Student deleted successfully.",
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return handleControllerError(res, error, "Delete student error");
   }
 };
 
-// 📄 Get Students
+// Get All Students
 const getStudents = async (req, res) => {
   try {
     const students = await studentService.getAllStudents();
-    res.status(200).json({
+
+    return res.status(200).json({
       success: true,
       data: students,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return handleControllerError(res, error, "Get students error");
   }
 };
 
-// 📄 Get Students by id
+// Get Student By ID
 const getStudentById = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid student ID.",
+      });
+    }
+
     const student = await studentService.getStudentById(id);
+
     if (!student) {
       return res.status(404).json({
         success: false,
         message: "Student not found.",
       });
     }
-    res.status(200).json({
+
+    return res.status(200).json({
       success: true,
       data: student,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return handleControllerError(res, error, "Get student by ID error");
   }
 };
 
-// Get student report for a specific student
+// Get Logged-in Student's Own Report
 const getMyStudentReport = async (req, res) => {
   try {
     // Only student accounts can access this endpoint
@@ -131,7 +214,7 @@ const getMyStudentReport = async (req, res) => {
       });
     }
 
-    // Find the logged-in user using the ID from the verified JWT
+    // Get the authenticated user's linked student ID
     const user = await User.findById(req.user.id).select("studentId");
 
     if (!user) {
@@ -141,7 +224,6 @@ const getMyStudentReport = async (req, res) => {
       });
     }
 
-    // Check whether a student record is linked to this account
     if (!user.studentId) {
       return res.status(404).json({
         success: false,
@@ -149,7 +231,6 @@ const getMyStudentReport = async (req, res) => {
       });
     }
 
-    // Retrieve only the linked student's record
     const studentReport = await studentService.getMyStudentReport(
       user.studentId,
     );
@@ -166,12 +247,7 @@ const getMyStudentReport = async (req, res) => {
       data: studentReport,
     });
   } catch (error) {
-    console.error("Error fetching student report:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error.",
-    });
+    return handleControllerError(res, error, "Get student report error");
   }
 };
 
