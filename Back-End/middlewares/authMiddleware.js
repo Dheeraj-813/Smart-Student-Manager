@@ -37,11 +37,18 @@ const authMiddleware = async (req, res, next) => {
       algorithms: ["HS256"],
     });
 
+    // Check if decoded payload is valid
+    if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) {
+      return res.status(401).json({
+        message: "Invalid or expired token.",
+      });
+    }
+
     // Validate JWT payload
     if (
       !decoded.id ||
       typeof decoded.id !== "string" ||
-      !mongoose.isValidObjectId(decoded.id) ||
+      !mongoose.isObjectIdOrHexString(decoded.id) ||
       !["admin", "student", "teacher", "parent"].includes(decoded.role) ||
       !Number.isInteger(decoded.tokenVersion) ||
       decoded.tokenVersion < 0 ||
@@ -84,8 +91,6 @@ const authMiddleware = async (req, res, next) => {
       role: user.role,
       tokenVersion: user.tokenVersion,
     };
-
-    next();
   } catch (error) {
     // Handle JWT errors
     if (
@@ -105,6 +110,7 @@ const authMiddleware = async (req, res, next) => {
       message: "Authentication service error.",
     });
   }
+  return next();
 };
 
 module.exports = authMiddleware;

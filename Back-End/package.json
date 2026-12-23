@@ -12,6 +12,7 @@
     "create-admin": "node scripts/createAdmin.js",
     "create-teacher": "node scripts/createTeacher.js",
     "create-student": "node scripts/createStudent.js",
+    "link-student": "node scripts/linkStudent.js",
     "test": "node --test"
   },
   "dependencies": {
@@ -22,13 +23,12 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.7.2"
+    "mongoose": "^9.7.2",
+    "nodemailer": "^10.6.8"
   },
   "keywords": [],
   "devDependencies": {
-    "nodemon": "^3.1.14"
-  },
-  "overrides": {
-    "minimatch": "11.0.1"
+    "nodemon": "^3.1.11",
+    "supertest": "^7.3.2"
   }
 }

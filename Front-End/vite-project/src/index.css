@@ -1,2 +1,65 @@
 @import "tailwindcss";
 
+/* Tailwind CSS v4: Enable class-based dark mode */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =================================
+   LIGHT MODE - PROFESSIONAL BLUE
+================================= */
+
+:root {
+  color-scheme: light;
+
+  --color-background: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-primary-text: #1F2937;
+  --color-secondary-text: #64748B;
+  --color-border: #D1D5DB;
+  --color-input: #FFFFFF;
+  --color-accent: #2563EB;
+  --color-accent-hover: #1D4ED8;
+}
+
+/* =================================
+   DARK MODE - PROFESSIONAL BLUE
+================================= */
+
+:root.dark {
+  color-scheme: dark;
+
+  --color-background: #111827;
+  --color-surface: #1F2937;
+  --color-primary-text: #F9FAFB;
+  --color-secondary-text: #D1D5DB;
+  --color-border: #374151;
+  --color-input: #111827;
+  --color-accent: #60A5FA;
+  --color-accent-hover: #3B82F6;
+}
+
+/* =================================
+   GLOBAL APPLICATION STYLING
+================================= */
+
+html {
+  background-color: var(--color-background);
+  color: var(--color-primary-text);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: var(--color-background);
+  color: var(--color-primary-text);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+/* Consistent theme transitions */
+* {
+  transition-property: background-color, border-color, color;
+  transition-duration: 200ms;
+  transition-timing-function: ease;
+}

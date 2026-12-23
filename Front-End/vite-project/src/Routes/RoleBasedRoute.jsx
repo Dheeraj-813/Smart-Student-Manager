@@ -5,11 +5,11 @@ function RoleBasedRoute({ allowedRoles }) {
   const { user } = useAuth()
 
   if (!user) {
-    return <Navigate to="/LoginForm" />
+    return <Navigate to="/LoginForm" replace />
   }
 
   if (!allowedRoles.includes(user.role)) {
-    return <Navigate to="/access-denied" />
+    return <Navigate to="/access-denied" replace />
   }
 
   return (

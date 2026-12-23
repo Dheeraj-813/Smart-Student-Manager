@@ -1,12 +1,7 @@
-
-import LoginForm from '../Components/LoginForm'
+import LoginForm from "../Components/LoginForm";
 
 function AdminLoginPage() {
-  return (
-    <>
-    <LoginForm title="Admin Login" role="admin"/>
-    </>
-  )
+  return <LoginForm title="Admin Login" role="admin" />;
 }
 
-export default AdminLoginPage
+export default AdminLoginPage;

@@ -10,35 +10,42 @@ const app = express();
 // STEP 1: Helmet Security Headers
 app.use(helmet());
 
+
 // STEP 2: CORS Configuration
 
-// Validate frontend URL
-const allowedOrigin = process.env.CLIENT_URL?.trim();
+// Validate frontend URLs
+const allowedOrigins = process.env.CLIENT_URL
+  ?.split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
-if (!allowedOrigin) {
+if (!allowedOrigins || allowedOrigins.length === 0) {
   throw new Error("CLIENT_URL is not defined in environment variables.");
 }
 
-try {
-  const parsedUrl = new URL(allowedOrigin);
+// Validate each frontend origin
+for (const origin of allowedOrigins) {
+  try {
+    const parsedUrl = new URL(origin);
 
-  if (
-    !["http:", "https:"].includes(parsedUrl.protocol) ||
-    parsedUrl.origin !== allowedOrigin
-  ) {
-    throw new Error();
+    if (
+      !["http:", "https:"].includes(parsedUrl.protocol) ||
+      parsedUrl.origin !== origin
+    ) {
+      throw new Error();
+    }
+  } catch {
+    throw new Error(
+      "CLIENT_URL must contain valid HTTP or HTTPS origins without trailing slashes or paths."
+    );
   }
-} catch {
-  throw new Error(
-    "CLIENT_URL must be a valid HTTP or HTTPS origin without a trailing slash or path.",
-  );
 }
 
 app.use(
   cors({
     origin: (origin, callback) => {
       // Allow requests without Origin header (e.g. Postman)
-      if (!origin || origin === allowedOrigin) {
+      if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
 
@@ -48,6 +55,7 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
 );
+
 
 // STEP 3: JSON Body Parser
 app.use(express.json({ limit: "10kb" }));

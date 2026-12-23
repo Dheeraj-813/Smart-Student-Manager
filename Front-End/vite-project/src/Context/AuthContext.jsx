@@ -4,38 +4,97 @@ import { useState } from "react";
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
+  const getStoredAuth = () => {
+    try {
+      const localToken = localStorage.getItem("token");
+      const localUser = localStorage.getItem("user");
 
-//   const token = localStorage.getItem('token');
-//   const user = JSON.parse(localStorage.getItem('user'));
+      const storage = localToken && localUser ? localStorage : sessionStorage;
 
-    const [token, setToken] = useState(localStorage.getItem('token') || null);
-    const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')) || null);
+      const storedToken = storage.getItem("token");
+      const storedUser = JSON.parse(storage.getItem("user"));
 
-    console.log("Logged-in user:", user);
+      if (
+        !storedToken ||
+        !storedUser ||
+        typeof storedUser !== "object" ||
+        Array.isArray(storedUser) ||
+        typeof storedUser.name !== "string" ||
+        typeof storedUser.role !== "string" ||
+        !storedUser.name.trim() ||
+        !storedUser.role.trim()
+      ) {
+        localStorage.removeItem("user");
+        localStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+        sessionStorage.removeItem("token");
 
-    const login = (newToken, newUser) => {
-        localStorage.setItem('token', newToken);
-        localStorage.setItem('user', JSON.stringify(newUser));
-        setToken(newToken);
-        setUser(newUser);
-    };
+        return { user: null, token: null };
+      }
 
-    const logout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        setToken(null);
-        setUser(null);
-    };
+      return { user: storedUser, token: storedToken };
+    } catch {
+      localStorage.removeItem("user");
+      localStorage.removeItem("token");
+      sessionStorage.removeItem("user");
+      sessionStorage.removeItem("token");
 
-    return (
-        <AuthContext.Provider value={{ token, user, login, logout }}>
-            {children}
-        </AuthContext.Provider>
-    );
+      return { user: null, token: null };
+    }
+  };
 
-}
+  const [authData] = useState(getStoredAuth);
+  const [user, setUser] = useState(authData.user);
+  const [token, setToken] = useState(authData.token);
+
+  const login = (newToken, newUser, rememberMe = false) => {
+    if (
+      typeof newToken !== "string" ||
+      !newToken.trim() ||
+      !newUser ||
+      typeof newUser !== "object" ||
+      Array.isArray(newUser) ||
+      typeof newUser.role !== "string" ||
+      typeof newUser.name !== "string" ||
+      !newUser.role.trim() ||
+      !newUser.name.trim()
+    ) {
+      throw new Error("Invalid authentication data.");
+    }
+    // Clear any previous session
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+
+    const storage = rememberMe ? localStorage : sessionStorage;
+
+    storage.setItem("token", newToken);
+    storage.setItem("user", JSON.stringify(newUser));
+
+    setToken(newToken);
+    setUser(newUser);
+  };
+
+  const logout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+
+    setToken(null);
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ token, user, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
-    return useContext(AuthContext);
+  return useContext(AuthContext);
 };

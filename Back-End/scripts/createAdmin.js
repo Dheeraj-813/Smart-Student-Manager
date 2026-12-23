@@ -1,5 +1,14 @@
-require("dotenv").config({
-  path: require("path").resolve(__dirname, "../.env"),
+const path = require("path");
+const dotenv = require("dotenv");
+
+// Load normal backend configuration
+dotenv.config({
+  path: path.resolve(__dirname, "../.env"),
+});
+
+// Load account setup credentials
+dotenv.config({
+  path: path.resolve(__dirname, "../.env.setup"),
 });
 
 const mongoose = require("mongoose");
@@ -10,6 +19,10 @@ const User = require("../models/user");
 
 const createAdmin = async () => {
   try {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("This admin-creation script cannot run in production.");
+    }
+
     // STEP 1: Validate environment variables
     const name = process.env.ADMIN_NAME?.trim();
     const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -17,7 +30,7 @@ const createAdmin = async () => {
 
     if (!name || !email || !password) {
       throw new Error(
-        "Please provide ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD in .env",
+        "Please provide ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD in .env.setup",
       );
     }
 

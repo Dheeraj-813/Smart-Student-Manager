@@ -11,7 +11,11 @@ const Student = require("../models/Student");
 
 const createStudent = async () => {
   try {
-    // STEP 1: Get student details from .env
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("This student-creation script cannot run in production.");
+    }
+
+    // STEP 1: Get student details from environment variables
     const studentId = process.env.STUDENT_ID;
     const studentEmail = process.env.STUDENT_EMAIL?.trim().toLowerCase();
     const studentPassword = process.env.STUDENT_PASSWORD;

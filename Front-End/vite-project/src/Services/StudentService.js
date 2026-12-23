@@ -6,7 +6,7 @@ export const getAllStudents = async () => {
         return response.data;
     }
     catch(error){
-        console.error("Failed to fetch students::-", error);
+        console.error("Failed to fetch students:-", error);
         throw error;
     }
 };

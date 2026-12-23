@@ -1,11 +1,16 @@
-import AccessDeniedImg from '../Assets/AccessDenied.png';
+
+import AccessDeniedImg from "../Assets/AccessDenied.png";
 
 const AccessDenied = () => {
   return (
-    <div className="flex flex-col items-center justify-center h-screen bg-gray-100">
-        <img src={AccessDeniedImg} alt="Access Denied" className="w-1/3 mb-4" />
+    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-100 p-4">
+      <img
+        src={AccessDeniedImg}
+        alt="Access denied illustration"
+        className="w-3/4 sm:w-1/2 md:w-1/3 max-w-md mb-4"
+      />
     </div>
-  )
-}
+  );
+};
 
-export default AccessDenied
+export default AccessDenied;

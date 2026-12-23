@@ -1,30 +1,37 @@
-import Header from "../Components/Header"
-import { Outlet } from "react-router-dom"
-import SideBar from '../Components/SideBar'
-import { useState } from "react"
+
+import { useState } from "react";
+import { Outlet } from "react-router-dom";
+
+import Header from "../Components/Header";
+import SideBar from "../Components/SideBar";
 
 const DashBoardLayout = () => {
-  const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth >= 1024); // State to manage sidebar visibility
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => window.innerWidth >= 1024
+  );
 
   return (
-    
     <div className="flex min-h-screen">
-      
       {/* Sidebar */}
-      <SideBar setSidebarOpen={setSidebarOpen} sidebarOpen={sidebarOpen} />
+      <SideBar
+        sidebarOpen={sidebarOpen}
+        setSidebarOpen={setSidebarOpen}
+      />
 
       {/* Right Section */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header setSidebarOpen={setSidebarOpen} sidebarOpen={sidebarOpen} />
+      <div className="flex flex-1 flex-col min-w-0">
+        <Header
+          sidebarOpen={sidebarOpen}
+          setSidebarOpen={setSidebarOpen}
+        />
 
-        <main className="flex-1 p-4 bg-gray-50">
+        {/* Main Content */}
+        <main className="flex-1 min-w-0 p-4 bg-[var(--color-background)] text-[var(--color-primary-text)] transition-colors duration-200">
           <Outlet />
         </main>
       </div>
-
     </div>
-    
-  )
-}
+  );
+};
 
-export default DashBoardLayout
+export default DashBoardLayout;

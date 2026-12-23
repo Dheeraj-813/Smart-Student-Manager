@@ -45,6 +45,14 @@ const handleControllerError = (res, error, context) => {
     });
   }
 
+  // Mongoose strict mode error
+  if (error.name === "StrictModeError") {
+  return res.status(400).json({
+    success: false,
+    message: "Unsupported field provided.",
+  });
+}
+
   return res.status(500).json({
     success: false,
     message: "Internal server error.",
@@ -93,7 +101,7 @@ const updateStudent = async (req, res) => {
     const { id } = req.params;
     const body = req.body || {};
 
-    if (!mongoose.isValidObjectId(id)) {
+    if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({
         success: false,
         message: "Invalid student ID.",
@@ -134,7 +142,7 @@ const deleteStudent = async (req, res) => {
   try {
     const { id } = req.params;
 
-    if (!mongoose.isValidObjectId(id)) {
+    if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({
         success: false,
         message: "Invalid student ID.",
@@ -178,7 +186,7 @@ const getStudentById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    if (!mongoose.isValidObjectId(id)) {
+    if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({
         success: false,
         message: "Invalid student ID.",

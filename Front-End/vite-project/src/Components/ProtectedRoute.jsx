@@ -3,7 +3,6 @@ import { useAuth } from '../Context/AuthContext';
 
 function ProtectedRoute() {
 
-    // const token = localStorage.getItem('token');
     const { token } = useAuth(); // Use the useAuth hook to access the token from AuthContext
 
   return (

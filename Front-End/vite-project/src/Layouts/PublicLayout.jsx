@@ -1,17 +1,20 @@
+
+import { Outlet } from "react-router-dom";
 import NavBar from "../Components/NavBar";
-import { Outlet } from 'react-router-dom'
 import Footer from "../Components/Footer";
 
 const PublicLayout = () => {
   return (
-    <>
-    <NavBar/>
-    <main>
-      <Outlet/>
-    </main>
-    <Footer/>
-    </>
-  )
-}
+    <div className="min-h-screen flex flex-col">
+      <NavBar />
 
-export default PublicLayout
+      <main className="flex-grow">
+        <Outlet />
+      </main>
+
+      <Footer />
+    </div>
+  );
+};
+
+export default PublicLayout;

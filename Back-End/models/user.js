@@ -13,7 +13,10 @@ const userSchema = new mongoose.Schema(
       unique: true,
       trim: true,
       lowercase: true,
-      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please enter a valid email address"],
+      match: [
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+        "Please enter a valid email address",
+      ],
     },
     password: {
       type: String,
@@ -36,6 +39,18 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: 0,
+    },
+
+    // Password Reset Fields
+    passwordResetToken: {
+      type: String,
+      select: false,
+      default: undefined,
+    },
+    passwordResetExpires: {
+      type: Date,
+      select: false,
+      default: undefined,
     },
   },
   { timestamps: true },

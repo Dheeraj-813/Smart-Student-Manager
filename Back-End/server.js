@@ -4,7 +4,7 @@ require("dotenv").config({
 
 const mongoose = require("mongoose");
 
-const app = require("./app");
+let app;
 const connectDB = require("./config/db");
 
 // STEP 1: Configure PORT
@@ -13,6 +13,7 @@ const PORT = portValue ? Number(portValue) : 5000;
 
 let server;
 let isShuttingDown = false;
+let startupPromise;
 
 // STEP 2: Start Express server
 const startServer = async () => {
@@ -22,8 +23,26 @@ const startServer = async () => {
       throw new Error("Invalid PORT configuration.");
     }
 
+    // Validate JWT_SECRET
+    const jwtSecret = process.env.JWT_SECRET;
+
+    if (
+      typeof jwtSecret !== "string" ||
+      !jwtSecret.trim() ||
+      Buffer.byteLength(jwtSecret, "utf8") < 32
+    ) {
+      throw new Error("JWT_SECRET must be defined and at least 32 bytes long.");
+    }
+
+    app = require("./app");
+
     // Connect to MongoDB before starting Express
     await connectDB();
+
+    // Prevent server startup if shutdown was requested
+    if (isShuttingDown) {
+      return;
+    }
 
     server = app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
@@ -31,16 +50,25 @@ const startServer = async () => {
 
     server.on("error", (error) => {
       console.error("HTTP server error:", error.message);
-      shutdown("HTTP server error");
+      shutdown("HTTP server error", 1);
     });
   } catch (error) {
     console.error("Server startup failed:", error.message);
+
+    try {
+      if (mongoose.connection.readyState !== 0) {
+        await mongoose.disconnect();
+      }
+    } catch (disconnectError) {
+      console.error("MongoDB cleanup failed:", disconnectError.message);
+    }
+
     process.exit(1);
   }
 };
 
 // STEP 3: Graceful shutdown
-const shutdown = (signal) => {
+const shutdown = (signal, exitCode = 0) => {
   if (isShuttingDown) return;
 
   isShuttingDown = true;
@@ -65,7 +93,7 @@ const shutdown = (signal) => {
       console.log("MongoDB connection closed.");
 
       clearTimeout(forceExitTimer);
-      process.exit(0);
+      process.exit(exitCode);
     } catch (error) {
       console.error("Database shutdown error:", error.message);
 
@@ -76,6 +104,11 @@ const shutdown = (signal) => {
 
   // If HTTP server has not started
   if (!server) {
+    if (startupPromise) {
+      startupPromise.then(closeDatabase, closeDatabase);
+      return;
+    }
+
     closeDatabase();
     return;
   }
@@ -84,6 +117,7 @@ const shutdown = (signal) => {
   server.close((error) => {
     if (error) {
       console.error("Error closing HTTP server:", error.message);
+      exitCode = 1;
     }
 
     closeDatabase();
@@ -95,4 +129,4 @@ process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 // STEP 5: Start application
-startServer();
+startupPromise = startServer();

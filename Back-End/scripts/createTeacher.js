@@ -1,5 +1,14 @@
-require("dotenv").config({
-  path: require("path").resolve(__dirname, "../.env"),
+const path = require("path");
+const dotenv = require("dotenv");
+
+// Load normal backend configuration
+dotenv.config({
+  path: path.resolve(__dirname, "../.env"),
+});
+
+// Load account setup credentials
+dotenv.config({
+  path: path.resolve(__dirname, "../.env.setup"),
 });
 
 const mongoose = require("mongoose");
@@ -10,7 +19,11 @@ const User = require("../models/user");
 
 const createTeacher = async () => {
   try {
-    // STEP 1: Read credentials from .env
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("This teacher-creation script cannot run in production.");
+    }
+
+    // STEP 1: Read credentials from .env.setup
     const name = process.env.TEACHER_NAME?.trim();
     const email = process.env.TEACHER_EMAIL?.trim().toLowerCase();
     const password = process.env.TEACHER_PASSWORD;
@@ -18,7 +31,7 @@ const createTeacher = async () => {
     // STEP 2: Validate credentials
     if (!name || !email || !password) {
       throw new Error(
-        "Please provide TEACHER_NAME, TEACHER_EMAIL and TEACHER_PASSWORD in .env",
+        "Please provide TEACHER_NAME, TEACHER_EMAIL and TEACHER_PASSWORD in .env.setup",
       );
     }
 
@@ -37,8 +50,12 @@ const createTeacher = async () => {
     const existingUser = await User.findOne({ email });
 
     if (existingUser) {
-      console.log("A user with this email already exists.");
-      return;
+      if (existingUser.role === "teacher") {
+        console.log("A teacher with this email already exists.");
+        return;
+      }
+
+      throw new Error("This email already belongs to a non-teacher account.");
     }
 
     // STEP 5: Hash password

@@ -1,15 +1,16 @@
 import axios from "axios";
 
 const instance = axios.create({
-    baseURL: "http://localhost:5000/api",
-    headers: {
-        "Content-Type": "application/json",
-    },
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  headers: {
+    "Content-Type": "application/json",
+  },
 });
 
 instance.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
+    const token =
+      localStorage.getItem("token") || sessionStorage.getItem("token");
     if (token) {
       config.headers["Authorization"] = `Bearer ${token}`;
     }
@@ -17,7 +18,7 @@ instance.interceptors.request.use(
   },
   (error) => {
     return Promise.reject(error);
-  }
+  },
 );
 
 instance.interceptors.response.use(
@@ -25,17 +26,28 @@ instance.interceptors.response.use(
     return response;
   },
   (error) => {
-    if (error.response && error.response.status === 401) {
-      // Handle unauthorized error, e.g., redirect to login page
-       error.userMessage = "Your session has expired. Please log in again.";
+    if (error.response?.status === 401) {
+      const isLoginRequest = error.config?.url?.includes("/auth/login");
 
-      console.error("Unauthorized access - redirecting to login.");
-      
+      const isIncorrectCurrentPassword =
+        error.config?.url?.includes("/auth/change-password") &&
+        error.response?.data?.message === "Current password is incorrect.";
+
+      if (isIncorrectCurrentPassword) {
+        error.userMessage = "Current password is incorrect.";
+      } else if (!isLoginRequest) {
+        error.userMessage = "Your session has expired. Please log in again.";
+
+        console.error("Unauthorized access - redirecting to login.");
+
         localStorage.removeItem("token");
-
         localStorage.removeItem("user");
 
-        window.location.href="/LoginForm";
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+
+        window.location.href = "/LoginForm";
+      }
     }
 
     if (error.response?.status === 403) {
@@ -52,11 +64,11 @@ instance.interceptors.response.use(
 
     if (!error.response) {
       error.userMessage =
-          "Cannot connect to the server. Please check your internet connection.";
+        "Cannot connect to the server. Please check your internet connection.";
     }
 
     return Promise.reject(error);
-  }
+  },
 );
 
 export default instance;

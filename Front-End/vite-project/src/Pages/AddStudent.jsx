@@ -60,17 +60,17 @@ const AddStudent = () => {
     subjects: [],
   });
 
-const handleChange = (e) => {
-  setStudent((prevStudent) => ({
-    ...prevStudent,
-    [e.target.name]:
-      e.target.name === "age"
-        ? e.target.value === ""
-          ? ""
-          : Number(e.target.value)
-        : e.target.value,
-  }));
-};
+  const handleChange = (e) => {
+    setStudent((prevStudent) => ({
+      ...prevStudent,
+      [e.target.name]:
+        e.target.name === "age"
+          ? e.target.value === ""
+            ? ""
+            : Number(e.target.value)
+          : e.target.value,
+    }));
+  };
 
   const handleSubjectMarksChange = (index, value) => {
     setStudent((prevStudent) => ({
@@ -88,7 +88,13 @@ const handleChange = (e) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setError(""); // Clear previous error messages
+
+    if (!student.name.trim()) {
+      toast.error("Please enter a valid student name.");
+      return;
+    }
 
     if (
       student.age === "" ||
@@ -99,11 +105,6 @@ const handleChange = (e) => {
       toast.error("Age must be a whole number between 18 and 35.");
       return;
     }
-
-    // if (student.marks < 0 || student.marks > 100) {
-    //   toast.error("Marks must be between 0 and 100.");
-    //   return;
-    // }
 
     if (student.subjects.length !== 5) {
       toast.error("Please select a course with five subjects.");
@@ -128,7 +129,12 @@ const handleChange = (e) => {
     setLoading(true);
 
     try {
-      const response = await addStudent(student);
+      const studentData = {
+        ...student,
+        name: student.name.trim(),
+      };
+
+      const response = await addStudent(studentData);
 
       setStudent({
         name: "",
@@ -139,50 +145,80 @@ const handleChange = (e) => {
 
       toast.success(`Student ${response.data.name} added successfully!`);
 
-      navigate("/dashboard/student");
+      navigate("/dashboard/Student");
     } catch (error) {
       const errorMessage =
+        error.userMessage ||
         error.response?.data?.message ||
         "An error occurred while adding the student.";
 
       setError(errorMessage);
 
       console.error("Error adding student:", error);
-      console.log("Backend error response:", error.response?.data);
-      toast.error("Failed to add student. Please try again.");
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="p-6">
-      <h1 className="text-3xl font-bold mb-6">Add Student</h1>
+    <div className="min-h-full p-6 flex flex-col items-center">
+      <h1 className="text-3xl font-bold mb-6 text-[var(--color-primary-text)] text-center">
+        Add Student
+      </h1>
 
-      <div className="bg-gray-200 p-6 rounded shadow-md max-w-lg">
+      <div className="w-full max-w-lg bg-[var(--color-surface)] border border-[var(--color-border)] p-6 rounded-xl shadow-md transition-all duration-300 hover:shadow-xl hover:border-[var(--color-accent)]">
         <form className="mb-4" onSubmit={handleSubmit}>
+          <label
+            htmlFor="name"
+            className="block mb-1 font-medium text-[var(--color-primary-text)]"
+          >
+            Student Name
+          </label>
+
           <input
+            id="name"
             type="text"
             placeholder="Student Name"
             name="name"
-            className="w-full mb-4 p-2 border rounded"
+            className="w-full mb-4 p-2 bg-[var(--color-input)] text-[var(--color-primary-text)] border border-[var(--color-border)] rounded-md placeholder:text-[var(--color-secondary-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
             onChange={handleChange}
             value={student.name}
             required
           />
 
+          <label
+            htmlFor="age"
+            className="block mb-1 font-medium text-[var(--color-primary-text)]"
+          >
+            Age
+          </label>
+
           <input
+            id="age"
             type="number"
             placeholder="Age"
             name="age"
-            className="w-full mb-4 p-2 border rounded"
+            min="18"
+            max="35"
+            step="1"
+            className="w-full mb-4 p-2 bg-[var(--color-input)] text-[var(--color-primary-text)] border border-[var(--color-border)] rounded-md placeholder:text-[var(--color-secondary-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
             onChange={handleChange}
             value={student.age}
+            required
           />
 
+          <label
+            htmlFor="course"
+            className="block mb-1 font-medium text-[var(--color-primary-text)]"
+          >
+            Course
+          </label>
+
           <select
+            id="course"
             name="course"
-            className="w-full mb-4 p-2 border rounded"
+            className="w-full mb-4 p-2 bg-[var(--color-input)] text-[var(--color-primary-text)] border border-[var(--color-border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
             value={student.course}
             onChange={(e) => {
               const selectedCourse = e.target.value;
@@ -190,12 +226,12 @@ const handleChange = (e) => {
               setStudent((prevStudent) => ({
                 ...prevStudent,
                 course: selectedCourse,
-                subjects: selectedCourse
-                  ? courseSubjects[selectedCourse].map((subjectName) => ({
-                      subjectName,
-                      marks: "",
-                    }))
-                  : [],
+                subjects: (courseSubjects[selectedCourse] || []).map(
+                  (subjectName) => ({
+                    subjectName,
+                    marks: "",
+                  }),
+                ),
               }));
             }}
             required
@@ -210,21 +246,27 @@ const handleChange = (e) => {
 
           {student.subjects.length > 0 && (
             <div className="mb-4">
-              <h2 className="text-lg font-semibold mb-3">Subject Marks</h2>
+              <h2 className="text-lg font-semibold mb-3 text-[var(--color-primary-text)]">
+                Subject Marks
+              </h2>
 
               {student.subjects.map((subject, index) => (
                 <div key={subject.subjectName} className="mb-4">
-                  <label className="block mb-1 font-medium">
+                  <label
+                    htmlFor={`subject-${index}`}
+                    className="block mb-1 font-medium text-[var(--color-primary-text)]"
+                  >
                     {subject.subjectName}
                   </label>
 
                   <input
+                    id={`subject-${index}`}
                     type="number"
                     min="0"
                     max="100"
                     step="1"
                     placeholder="Enter marks (0–100)"
-                    className="w-full p-2 border rounded"
+                    className="w-full p-2 bg-[var(--color-input)] text-[var(--color-primary-text)] border border-[var(--color-border)] rounded-md placeholder:text-[var(--color-secondary-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
                     value={subject.marks}
                     onChange={(e) =>
                       handleSubjectMarksChange(index, e.target.value)
@@ -237,19 +279,23 @@ const handleChange = (e) => {
           )}
 
           {/* Error Message */}
-          {error && <p className="text-red-600 mb-4">{error}</p>}
+          {error && (
+            <p className="text-red-600 dark:text-red-400 mb-4">{error}</p>
+          )}
 
-          <button
-            type="submit"
-            className={`px-6 py-2 rounded text-white ${
-              loading
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-blue-500 hover:bg-blue-600"
-            }`}
-            disabled={loading}
-          >
-            {loading ? "Adding..." : "Add Student"}
-          </button>
+          <div className="flex justify-center mt-4">
+            <button
+              type="submit"
+              className={`px-6 py-2 rounded-md text-white transition ${
+                loading
+                  ? "bg-gray-400 cursor-not-allowed"
+                  : "bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)]"
+              }`}
+              disabled={loading}
+            >
+              {loading ? "Adding..." : "Add Student"}
+            </button>
+          </div>
         </form>
       </div>
     </div>

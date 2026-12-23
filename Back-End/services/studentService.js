@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 const Student = require("../models/Student");
 const User = require("../models/user");
@@ -23,11 +22,7 @@ const createSubjects = (course) => {
 // Add Student
 const addStudent = async (data) => {
   // Validate request data
-  if (
-    !data ||
-    typeof data !== "object" ||
-    Array.isArray(data)
-  ) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
     const error = new Error("Invalid student data.");
     error.statusCode = 400;
     throw error;
@@ -37,12 +32,12 @@ const addStudent = async (data) => {
   const allowedFields = ["name", "age", "course", "subjects"];
 
   const invalidFields = Object.keys(data).filter(
-    (field) => !allowedFields.includes(field)
+    (field) => !allowedFields.includes(field),
   );
 
   if (invalidFields.length > 0) {
     const error = new Error(
-      `Unsupported student fields: ${invalidFields.join(", ")}`
+      `Unsupported student fields: ${invalidFields.join(", ")}`,
     );
     error.statusCode = 400;
     throw error;
@@ -102,7 +97,7 @@ const addStudent = async (data) => {
     const allowedSubjectFields = ["subjectName", "marks"];
 
     const invalidSubjectFields = Object.keys(item).filter(
-      (field) => !allowedSubjectFields.includes(field)
+      (field) => !allowedSubjectFields.includes(field),
     );
 
     if (invalidSubjectFields.length > 0) {
@@ -128,9 +123,7 @@ const addStudent = async (data) => {
       item.marks < 0 ||
       item.marks > 100
     ) {
-      const error = new Error(
-        `Invalid subject or marks for ${subjectName}.`
-      );
+      const error = new Error(`Invalid subject or marks for ${subjectName}.`);
       error.statusCode = 400;
       throw error;
     }
@@ -140,7 +133,7 @@ const addStudent = async (data) => {
 
   // Ensure all five expected subjects are submitted
   const missingSubject = expectedSubjects.find(
-    (subjectName) => !submittedSubjects.has(subjectName)
+    (subjectName) => !submittedSubjects.has(subjectName),
   );
 
   if (missingSubject) {
@@ -158,7 +151,7 @@ const addStudent = async (data) => {
   // Calculate average marks
   const totalMarks = studentSubjects.reduce(
     (total, subject) => total + subject.marks,
-    0
+    0,
   );
 
   const student = new Student({
@@ -189,12 +182,12 @@ const updateStudent = async (id, data) => {
   const allowedFields = ["name", "age", "course", "subjects"];
 
   const invalidFields = Object.keys(data).filter(
-    (field) => !allowedFields.includes(field)
+    (field) => !allowedFields.includes(field),
   );
 
   if (invalidFields.length > 0) {
     const error = new Error(
-      `Unsupported update fields: ${invalidFields.join(", ")}`
+      `Unsupported update fields: ${invalidFields.join(", ")}`,
     );
     error.statusCode = 400;
     throw error;
@@ -228,7 +221,7 @@ const updateStudent = async (id, data) => {
       data.age > 35
     ) {
       const error = new Error(
-        "Student age must be an integer between 18 and 35."
+        "Student age must be an integer between 18 and 35.",
       );
       error.statusCode = 400;
       throw error;
@@ -267,12 +260,20 @@ const updateStudent = async (id, data) => {
 
   // Update individual subject marks when supplied
   if (Object.hasOwn(data, "subjects")) {
+    // Require all five subjects when changing the course
     if (
-      !Array.isArray(data.subjects) ||
-      data.subjects.length === 0
+      student.course !== originalCourse &&
+      (!Array.isArray(data.subjects) || data.subjects.length !== 5)
     ) {
       const error = new Error(
-        "At least one subject is required for a subject update."
+        "Exactly five subjects are required when changing the course.",
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+    if (!Array.isArray(data.subjects) || data.subjects.length === 0) {
+      const error = new Error(
+        "At least one subject is required for a subject update.",
       );
       error.statusCode = 400;
       throw error;
@@ -296,7 +297,7 @@ const updateStudent = async (id, data) => {
       const allowedSubjectFields = ["subjectName", "marks"];
 
       const invalidSubjectFields = Object.keys(item).filter(
-        (field) => !allowedSubjectFields.includes(field)
+        (field) => !allowedSubjectFields.includes(field),
       );
 
       if (invalidSubjectFields.length > 0) {
@@ -309,12 +310,12 @@ const updateStudent = async (id, data) => {
 
       // Check whether the subject belongs to the selected course
       const subject = student.subjects.find(
-        (subject) => subject.subjectName === subjectName
+        (subject) => subject.subjectName === subjectName,
       );
 
       if (!subject) {
         const error = new Error(
-          `Invalid subject for the selected course: ${subjectName}`
+          `Invalid subject for the selected course: ${subjectName}`,
         );
         error.statusCode = 400;
         throw error;
@@ -322,9 +323,7 @@ const updateStudent = async (id, data) => {
 
       // Prevent duplicate subject entries
       if (updatedSubjects.has(subjectName)) {
-        const error = new Error(
-          `Duplicate subject in request: ${subjectName}`
-        );
+        const error = new Error(`Duplicate subject in request: ${subjectName}`);
         error.statusCode = 400;
         throw error;
       }
@@ -339,7 +338,7 @@ const updateStudent = async (id, data) => {
         marks > 100
       ) {
         const error = new Error(
-          `Marks for ${subjectName} must be an integer between 0 and 100.`
+          `Marks for ${subjectName} must be an integer between 0 and 100.`,
         );
         error.statusCode = 400;
         throw error;
@@ -352,9 +351,7 @@ const updateStudent = async (id, data) => {
 
   // Ensure exactly five subjects exist
   if (!student.subjects || student.subjects.length !== 5) {
-    const error = new Error(
-      "A student must have exactly five subjects."
-    );
+    const error = new Error("A student must have exactly five subjects.");
     error.statusCode = 400;
     throw error;
   }
@@ -362,7 +359,7 @@ const updateStudent = async (id, data) => {
   // Recalculate average marks
   const totalMarks = student.subjects.reduce(
     (total, subject) => total + subject.marks,
-    0
+    0,
   );
 
   student.marks = totalMarks / 5;
@@ -384,7 +381,7 @@ const deleteStudent = async (id) => {
         await User.updateMany(
           { studentId: deletedStudent._id },
           { $set: { studentId: null } },
-          { session }
+          { session },
         );
       }
     });

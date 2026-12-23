@@ -1,17 +1,22 @@
 const mongoose = require("mongoose");
 
 const connectDB = async () => {
-  // STEP 1: Validate MongoDB connection string
   const mongoURI = process.env.MONGO_URI?.trim();
 
+  // Validate MongoDB URI
   if (!mongoURI) {
-    throw new Error(
-      "MONGO_URI is not defined in environment variables."
-    );
+    throw new Error("MONGO_URI is not defined in environment variables.");
+  }
+
+  // Validate MongoDB URI protocol
+  if (
+    !mongoURI.startsWith("mongodb://") &&
+    !mongoURI.startsWith("mongodb+srv://")
+  ) {
+    throw new Error("MONGO_URI must use a valid MongoDB protocol.");
   }
 
   try {
-    // STEP 2: Connect to MongoDB
     await mongoose.connect(mongoURI, {
       serverSelectionTimeoutMS: 10000,
     });
@@ -19,13 +24,8 @@ const connectDB = async () => {
     console.log("MongoDB Connected Successfully");
 
     return mongoose.connection;
-
   } catch (error) {
-    console.error(
-      "MongoDB Connection Failed:",
-      error.message
-    );
-
+    console.error("MongoDB connection failed:", error.message);
     throw error;
   }
 };
