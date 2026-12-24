@@ -18,6 +18,7 @@ const connectDB = async () => {
 
   try {
     await mongoose.connect(mongoURI, {
+      dbName: "smart-student-manager",
       serverSelectionTimeoutMS: 10000,
     });
 
