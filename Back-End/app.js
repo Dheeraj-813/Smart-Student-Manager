@@ -10,12 +10,10 @@ const app = express();
 // STEP 1: Helmet Security Headers
 app.use(helmet());
 
-
 // STEP 2: CORS Configuration
 
 // Validate frontend URLs
-const allowedOrigins = process.env.CLIENT_URL
-  ?.split(",")
+const allowedOrigins = process.env.CLIENT_URL?.split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
@@ -36,7 +34,7 @@ for (const origin of allowedOrigins) {
     }
   } catch {
     throw new Error(
-      "CLIENT_URL must contain valid HTTP or HTTPS origins without trailing slashes or paths."
+      "CLIENT_URL must contain valid HTTP or HTTPS origins without trailing slashes or paths.",
     );
   }
 }
@@ -55,7 +53,6 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
 );
-
 
 // STEP 3: JSON Body Parser
 app.use(express.json({ limit: "10kb" }));
@@ -78,7 +75,7 @@ app.use((req, res) => {
 });
 
 // STEP 7: Global Error Handling Middleware
-app.use((err, req, res, next) => {
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   // Malformed JSON
   if (
     err.type === "entity.parse.failed" ||
