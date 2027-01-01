@@ -1,4 +1,3 @@
-
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const Student = require("../models/Student");
@@ -18,10 +17,7 @@ const validStudentData = {
 };
 
 test("addStudent should reject null data", async () => {
-  await assert.rejects(
-    studentService.addStudent(null),
-    { statusCode: 400 }
-  );
+  await assert.rejects(studentService.addStudent(null), { statusCode: 400 });
 });
 
 test("addStudent should reject unsupported student fields", async () => {
@@ -30,7 +26,7 @@ test("addStudent should reject unsupported student fields", async () => {
       ...validStudentData,
       role: "admin",
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -40,7 +36,7 @@ test("addStudent should reject an invalid name", async () => {
       ...validStudentData,
       name: "   ",
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -50,7 +46,7 @@ test("addStudent should reject age below 18", async () => {
       ...validStudentData,
       age: 17,
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -60,7 +56,7 @@ test("addStudent should reject age above 35", async () => {
       ...validStudentData,
       age: 36,
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -70,7 +66,7 @@ test("addStudent should reject decimal age", async () => {
       ...validStudentData,
       age: 22.5,
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -80,7 +76,7 @@ test("addStudent should reject an invalid course", async () => {
       ...validStudentData,
       course: "Invalid Course",
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -90,7 +86,7 @@ test("addStudent should reject fewer than five subjects", async () => {
       ...validStudentData,
       subjects: validStudentData.subjects.slice(0, 4),
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -103,13 +99,13 @@ test("addStudent should reject duplicate subjects", async () => {
       ...validStudentData,
       subjects,
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
 test("addStudent should reject marks above 100", async () => {
   const subjects = validStudentData.subjects.map((subject, index) =>
-    index === 0 ? { ...subject, marks: 101 } : subject
+    index === 0 ? { ...subject, marks: 101 } : subject,
   );
 
   await assert.rejects(
@@ -117,13 +113,13 @@ test("addStudent should reject marks above 100", async () => {
       ...validStudentData,
       subjects,
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
 test("addStudent should reject negative marks", async () => {
   const subjects = validStudentData.subjects.map((subject, index) =>
-    index === 0 ? { ...subject, marks: -1 } : subject
+    index === 0 ? { ...subject, marks: -1 } : subject,
   );
 
   await assert.rejects(
@@ -131,13 +127,13 @@ test("addStudent should reject negative marks", async () => {
       ...validStudentData,
       subjects,
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
 test("addStudent should reject decimal marks", async () => {
   const subjects = validStudentData.subjects.map((subject, index) =>
-    index === 0 ? { ...subject, marks: 80.5 } : subject
+    index === 0 ? { ...subject, marks: 80.5 } : subject,
   );
 
   await assert.rejects(
@@ -145,13 +141,13 @@ test("addStudent should reject decimal marks", async () => {
       ...validStudentData,
       subjects,
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
 test("addStudent should reject unsupported subject properties", async () => {
   const subjects = validStudentData.subjects.map((subject, index) =>
-    index === 0 ? { ...subject, extraField: "not allowed" } : subject
+    index === 0 ? { ...subject, extraField: "not allowed" } : subject,
   );
 
   await assert.rejects(
@@ -159,7 +155,7 @@ test("addStudent should reject unsupported subject properties", async () => {
       ...validStudentData,
       subjects,
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -224,7 +220,7 @@ test("addStudent should arrange subjects in configured course order", async (t) 
 
   assert.deepEqual(
     student.subjects.map((subject) => subject.subjectName),
-    courseSubjects[validCourse]
+    courseSubjects[validCourse],
   );
 });
 
@@ -251,10 +247,9 @@ const mockStudentFindById = (t, student) => {
 
 // 1. Reject empty update data
 test("updateStudent should reject empty update data", async () => {
-  await assert.rejects(
-    studentService.updateStudent("test-id", {}),
-    { statusCode: 400 }
-  );
+  await assert.rejects(studentService.updateStudent("test-id", {}), {
+    statusCode: 400,
+  });
 });
 
 // 2. Reject unsupported fields
@@ -263,7 +258,7 @@ test("updateStudent should reject unsupported fields", async () => {
     studentService.updateStudent("test-id", {
       role: "admin",
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -311,7 +306,7 @@ test("updateStudent should reject age outside allowed range", async (t) => {
     studentService.updateStudent("test-id", {
       age: 40,
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -327,8 +322,9 @@ test("updateStudent should update individual subject marks", async (t) => {
   });
 
   assert.equal(
-    result.subjects.find((subject) => subject.subjectName === subjectName).marks,
-    90
+    result.subjects.find((subject) => subject.subjectName === subjectName)
+      .marks,
+    90,
   );
 });
 
@@ -353,12 +349,14 @@ test("updateStudent should reject marks above 100", async (t) => {
 
   await assert.rejects(
     studentService.updateStudent("test-id", {
-      subjects: [{
-        subjectName: courseSubjects[validCourse][0],
-        marks: 105,
-      }],
+      subjects: [
+        {
+          subjectName: courseSubjects[validCourse][0],
+          marks: 105,
+        },
+      ],
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -376,7 +374,7 @@ test("updateStudent should reject duplicate subjects", async (t) => {
         { subjectName, marks: 90 },
       ],
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -397,7 +395,7 @@ test("updateStudent should reset subjects when course changes", async (t) => {
   assert.equal(result.course, newCourse);
   assert.deepEqual(
     result.subjects.map((subject) => subject.subjectName),
-    courseSubjects[newCourse]
+    courseSubjects[newCourse],
   );
   assert.ok(result.subjects.every((subject) => subject.marks === 0));
   assert.equal(result.marks, 0);
@@ -497,10 +495,9 @@ test("deleteStudent should end session when transaction fails", async (t) => {
 
   t.mock.method(mongoose, "startSession", async () => session);
 
-  await assert.rejects(
-    studentService.deleteStudent("test-student-id"),
-    { message: "Transaction failed" }
-  );
+  await assert.rejects(studentService.deleteStudent("test-student-id"), {
+    message: "Transaction failed",
+  });
 
   assert.equal(sessionEnded, true);
 });
@@ -556,19 +553,16 @@ test("getMyStudentReport should return the linked student report", async (t) => 
 // Additional validation and edge-case tests
 
 test("addStudent should reject an array as student data", async () => {
-  await assert.rejects(
-    studentService.addStudent([]),
-    { statusCode: 400 }
-  );
+  await assert.rejects(studentService.addStudent([]), { statusCode: 400 });
 });
 
 test("addStudent should reject a missing student name", async () => {
-  const { name, ...studentData } = validStudentData;
+  const studentData = { ...validStudentData };
+  delete studentData.name;
 
-  await assert.rejects(
-    studentService.addStudent(studentData),
-    { statusCode: 400 }
-  );
+  await assert.rejects(studentService.addStudent(studentData), {
+    statusCode: 400,
+  });
 });
 
 test("addStudent should reject a subject not belonging to the selected course", async () => {
@@ -583,13 +577,13 @@ test("addStudent should reject a subject not belonging to the selected course", 
       ...validStudentData,
       subjects,
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
 test("addStudent should reject non-numeric marks", async () => {
   const subjects = validStudentData.subjects.map((subject, index) =>
-    index === 0 ? { ...subject, marks: "eighty" } : subject
+    index === 0 ? { ...subject, marks: "eighty" } : subject,
   );
 
   await assert.rejects(
@@ -597,7 +591,7 @@ test("addStudent should reject non-numeric marks", async () => {
       ...validStudentData,
       subjects,
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -607,7 +601,7 @@ test("addStudent should reject a missing required subject", async () => {
       ...validStudentData,
       subjects: validStudentData.subjects.slice(1),
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -619,7 +613,7 @@ test("updateStudent should reject an invalid subject name", async (t) => {
     studentService.updateStudent("test-id", {
       subjects: [{ subjectName: "Invalid Subject", marks: 80 }],
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -629,12 +623,14 @@ test("updateStudent should reject negative subject marks", async (t) => {
 
   await assert.rejects(
     studentService.updateStudent("test-id", {
-      subjects: [{
-        subjectName: courseSubjects[validCourse][0],
-        marks: -1,
-      }],
+      subjects: [
+        {
+          subjectName: courseSubjects[validCourse][0],
+          marks: -1,
+        },
+      ],
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 
@@ -650,12 +646,14 @@ test("updateStudent should reject partial subjects when the course changes", asy
   await assert.rejects(
     studentService.updateStudent("test-id", {
       course: newCourse,
-      subjects: [{
-        subjectName: courseSubjects[newCourse][0],
-        marks: 90,
-      }],
+      subjects: [
+        {
+          subjectName: courseSubjects[newCourse][0],
+          marks: 90,
+        },
+      ],
     }),
-    { statusCode: 400 }
+    { statusCode: 400 },
   );
 });
 

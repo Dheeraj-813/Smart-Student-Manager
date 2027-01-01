@@ -5,10 +5,7 @@ const request = require("supertest");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-const {
-  connectTestDB,
-  disconnectTestDB,
-} = require("./testDatabase");
+const { connectTestDB, disconnectTestDB } = require("./testDatabase");
 
 const Student = require("../models/Student");
 const User = require("../models/user");
@@ -49,17 +46,14 @@ let createdStudentId;
 const createStudentData = (
   name,
   course = "MCA",
-  marks = [80, 70, 90, 60, 100]
+  marks = [80, 70, 90, 60, 100],
 ) => {
-  const subjects = courseSubjects[course].map(
-    (subjectName, index) => ({
-      subjectName,
-      marks: marks[index],
-    })
-  );
+  const subjects = courseSubjects[course].map((subjectName, index) => ({
+    subjectName,
+    marks: marks[index],
+  }));
 
-  const average =
-    marks.reduce((total, mark) => total + mark, 0) / 5;
+  const average = marks.reduce((total, mark) => total + mark, 0) / 5;
 
   return {
     name,
@@ -72,7 +66,8 @@ const createStudentData = (
 
 // Create request data without the calculated marks field.
 const createStudentRequestData = (name, course = "MCA") => {
-  const { marks, ...requestData } = createStudentData(name, course);
+  const requestData = { ...createStudentData(name, course) };
+  delete requestData.marks;
   return requestData;
 };
 
@@ -88,7 +83,7 @@ const createToken = (user) => {
     {
       expiresIn: "1h",
       algorithm: "HS256",
-    }
+    },
   );
 };
 
@@ -105,18 +100,11 @@ test.before(async () => {
   });
 
   // Create two independent student records.
-  ownStudent = await Student.create(
-    createStudentData(TEST_STUDENT_NAMES[0])
-  );
+  ownStudent = await Student.create(createStudentData(TEST_STUDENT_NAMES[0]));
 
-  otherStudent = await Student.create(
-    createStudentData(TEST_STUDENT_NAMES[1])
-  );
+  otherStudent = await Student.create(createStudentData(TEST_STUDENT_NAMES[1]));
 
-  const hashedPassword = await bcrypt.hash(
-    TEST_PASSWORD,
-    12
-  );
+  const hashedPassword = await bcrypt.hash(TEST_PASSWORD, 12);
 
   // Create admin account.
   adminUser = await User.create({
@@ -170,8 +158,7 @@ test.after(async () => {
 // --------------------------------------------------
 
 test("Student routes should reject requests without a token", async () => {
-  const response = await request(app)
-    .get("/api/students");
+  const response = await request(app).get("/api/students");
 
   assert.equal(response.status, 401);
 });
@@ -223,10 +210,7 @@ test("Admin should be able to view an individual student", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(response.body.success, true);
-  assert.equal(
-    response.body.data._id,
-    ownStudent._id.toString()
-  );
+  assert.equal(response.body.data._id, ownStudent._id.toString());
 });
 
 test("Teacher should be able to view an individual student", async () => {
@@ -292,10 +276,7 @@ test("Student should access their own linked report", async () => {
   assert.equal(response.status, 200);
   assert.equal(response.body.success, true);
 
-  assert.equal(
-    response.body.data._id,
-    ownStudent._id.toString()
-  );
+  assert.equal(response.body.data._id, ownStudent._id.toString());
 });
 
 test("Student should only receive their linked report even with another student ID in query", async () => {
@@ -306,15 +287,9 @@ test("Student should only receive their linked report even with another student 
   assert.equal(response.status, 200);
 
   // The controller uses the authenticated user's studentId.
-  assert.equal(
-    response.body.data._id,
-    ownStudent._id.toString()
-  );
+  assert.equal(response.body.data._id, ownStudent._id.toString());
 
-  assert.notEqual(
-    response.body.data._id,
-    otherStudent._id.toString()
-  );
+  assert.notEqual(response.body.data._id, otherStudent._id.toString());
 });
 
 test("Admin should not access the student-only report endpoint", async () => {
@@ -333,27 +308,20 @@ test("Teacher should not access the student-only report endpoint", async () => {
   assert.equal(response.status, 403);
 });
 
-
-
- // --------------------------------------------------
- // STUDENT CRUD TESTS
- // --------------------------------------------------
+// --------------------------------------------------
+// STUDENT CRUD TESTS
+// --------------------------------------------------
 
 test("Admin should successfully add a student", async () => {
   const response = await request(app)
     .post("/api/students/add")
     .set("Authorization", `Bearer ${adminToken}`)
-    .send(
-      createStudentRequestData("Student Integration CRUD")
-    );
+    .send(createStudentRequestData("Student Integration CRUD"));
 
   assert.equal(response.status, 201);
   assert.equal(response.body.success, true);
 
-  assert.equal(
-    response.body.data.name,
-    "Student Integration CRUD"
-  );
+  assert.equal(response.body.data.name, "Student Integration CRUD");
 
   assert.equal(response.body.data.course, "MCA");
   assert.equal(response.body.data.subjects.length, 5);
@@ -372,10 +340,7 @@ test("Admin should retrieve the newly created student", async () => {
     .set("Authorization", `Bearer ${adminToken}`);
 
   assert.equal(response.status, 200);
-  assert.equal(
-    response.body.data._id,
-    createdStudentId
-  );
+  assert.equal(response.body.data._id, createdStudentId);
 });
 
 test("Teacher should successfully update a student", async () => {
@@ -389,10 +354,7 @@ test("Teacher should successfully update a student", async () => {
     });
 
   assert.equal(response.status, 200);
-  assert.equal(
-    response.body.data.name,
-    "Student Integration Updated"
-  );
+  assert.equal(response.body.data.name, "Student Integration Updated");
 });
 
 test("Student should not update another student record", async () => {
@@ -406,14 +368,9 @@ test("Student should not update another student record", async () => {
   assert.equal(response.status, 403);
 
   // Verify the original database value remains unchanged.
-  const unchangedStudent = await Student.findById(
-    otherStudent._id
-  );
+  const unchangedStudent = await Student.findById(otherStudent._id);
 
-  assert.equal(
-    unchangedStudent.name,
-    TEST_STUDENT_NAMES[1]
-  );
+  assert.equal(unchangedStudent.name, TEST_STUDENT_NAMES[1]);
 });
 
 test("Admin should reject an invalid student ID", async () => {
@@ -455,14 +412,9 @@ test("Admin should successfully delete a student", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(response.body.success, true);
-  assert.equal(
-    response.body.message,
-    "Student deleted successfully."
-  );
+  assert.equal(response.body.message, "Student deleted successfully.");
 
-  const deletedStudent = await Student.findById(
-    createdStudentId
-  );
+  const deletedStudent = await Student.findById(createdStudentId);
 
   assert.equal(deletedStudent, null);
 });
