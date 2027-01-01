@@ -62,8 +62,8 @@ const DashBoard = () => {
           const response = await getMyReport();
 
           if (isMounted) {
-            if (response.success && response.data) {
-              setMyReport(response.data);
+            if (response.success) {
+              setMyReport(response.data || null);
             } else {
               throw new Error("Unable to load your student report.");
             }

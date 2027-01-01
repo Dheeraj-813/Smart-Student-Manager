@@ -67,9 +67,10 @@ const ChangePassword = () => {
 
         navigate("/LoginForm", { replace: true });
       } else {
-        setErrorMessage(response.message || "Unable to change password.");
-        setErrorMessage(response.message);
-        toast.error(response.message);
+        const message = response.message || "Unable to change password.";
+
+        setErrorMessage(message);
+        toast.error(message);
       }
     } catch (error) {
       const message =
